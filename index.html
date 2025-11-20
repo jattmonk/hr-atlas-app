@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global HR Atlas - Certification Guide</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F3F4F6;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8; 
+        }
+
+        /* UI Utilities */
+        .step-connector {
+            position: absolute;
+            top: 24px;
+            left: 15px;
+            bottom: -24px;
+            width: 2px;
+            background-color: #E5E7EB;
+            z-index: 0;
+        }
+        .step-item:last-child .step-connector { display: none; }
+
+        .timeline-line {
+            position: absolute;
+            left: 1.2rem;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #E5E7EB;
+        }
+        
+        .brand-bg {
+            background-color: #00262B;
+            background-image: linear-gradient(135deg, #00262B 0%, #005059 100%);
+        }
+
+        /* --- Intro Animation Styles --- */
+        .intro-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #0b0b0b;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 1s ease-in-out, transform 1s ease-in-out;
+        }
+
+        /* This class triggers the exit animation */
+        .intro-overlay.fade-out {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.1);
+        }
+
+        .intro-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            color: white;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        
+        .intro-content button {
+            pointer-events: auto;
+        }
+        
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .awwwards-title {
+            font-size: 4rem;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            background: linear-gradient(to bottom right, #ffffff 0%, #a5a5a5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        @media (min-width: 768px) {
+            .awwwards-title { font-size: 7rem; }
+        }
+
+        .awwwards-btn {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+            cursor: pointer;
+        }
+        
+        .awwwards-btn:hover {
+            background: white;
+            color: black;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 40px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Globe Text Animations */
+        .globe-text-container {
+            max-width: 800px;
+            margin: 0 auto;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 1s ease-out forwards 0.5s;
+        }
+
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icons ---
+        const IconWrapper = ({ children, className = "", ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" className={className} width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>{children}</svg>
+        );
+        const GlobeIcon = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><line x1="2" x2="22" y1="12" y2="12" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" /></IconWrapper>;
+        const Award = (props) => <IconWrapper {...props}><circle cx="12" cy="8" r="7" /><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" /></IconWrapper>;
+        const MapPin = (props) => <IconWrapper {...props}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></IconWrapper>;
+        const ArrowRight = (props) => <IconWrapper {...props}><line x1="5" y1="12" x2="19" y2="12" /><polyline points="12 5 19 12 12 19" /></IconWrapper>;
+        const ArrowLeftRight = (props) => <IconWrapper {...props}><path d="M8 3 4 7l4 4" /><path d="M4 7h16" /><path d="m16 21 4-4-4-4" /><path d="M20 17H4" /></IconWrapper>;
+        const Users = (props) => <IconWrapper {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></IconWrapper>;
+        const Menu = (props) => <IconWrapper {...props}><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></IconWrapper>;
+        const X = (props) => <IconWrapper {...props}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></IconWrapper>;
+        const Scale = (props) => <IconWrapper {...props}><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z" /><path d="M7 21h10" /><path d="M12 3v18" /><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2" /></IconWrapper>;
+        const Clock = (props) => <IconWrapper {...props}><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></IconWrapper>;
+        const Share2 = (props) => <IconWrapper {...props}><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><line x1="8.59" y1="13.51" x2="15.42" y2="17.49" /><line x1="15.41" y1="6.51" x2="8.59" y2="10.49" /></IconWrapper>;
+        const Plus = (props) => <IconWrapper {...props}><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></IconWrapper>;
+        const Calendar = (props) => <IconWrapper {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></IconWrapper>;
+        const Briefcase = (props) => <IconWrapper {...props}><rect width="20" height="14" x="2" y="7" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></IconWrapper>;
+        const ChevronDown = (props) => <IconWrapper {...props}><path d="m6 9 6 6 6-6" /></IconWrapper>;
+        const ChevronRight = (props) => <IconWrapper {...props}><path d="m9 18 6-6-6-6" /></IconWrapper>;
+
+        // --- Intro Component (Stages: 0=Intro, 1=Globe, 2=FadeOut) ---
+        const IntroScreen = ({ onComplete }) => {
+            const canvasRef = useRef(null);
+            const mouseRef = useRef({ x: 0, y: 0 });
+            const [stage, setStage] = useState(0);
+            const requestRef = useRef();
+
+            // Handle stage transitions
+            const handleExploreClick = () => {
+                setStage(2); // Start fade out
+                setTimeout(() => {
+                    onComplete(); // Actually unmount after animation
+                }, 1000);
+            };
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                const ctx = canvas.getContext('2d');
+                let width, height;
+                
+                // Config
+                const particleCount = window.innerWidth < 768 ? 50 : 100;
+                const globeRadius = window.innerWidth < 768 ? 140 : 220;
+                
+                let particles = [];
+
+                const resize = () => {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = window.innerHeight;
+                };
+                
+                const handleMouseMove = (e) => {
+                    const rect = canvas.getBoundingClientRect();
+                    mouseRef.current = {
+                        x: e.clientX - rect.left,
+                        y: e.clientY - rect.top
+                    };
+                };
+
+                window.addEventListener('resize', resize);
+                window.addEventListener('mousemove', handleMouseMove);
+                resize();
+
+                class Particle {
+                    constructor(isGlobe = false) {
+                        this.x = Math.random() * width;
+                        this.y = Math.random() * height;
+                        this.z = 0; 
+                        this.vx = (Math.random() - 0.5) * 0.5;
+                        this.vy = (Math.random() - 0.5) * 0.5;
+                        this.size = Math.random() * 2 + 1;
+                        
+                        if (isGlobe) {
+                            // Distribute points on sphere surface
+                            const theta = Math.random() * 2 * Math.PI;
+                            const phi = Math.acos((Math.random() * 2) - 1);
+                            this.globeTarget = {
+                                x: globeRadius * Math.sin(phi) * Math.cos(theta),
+                                y: globeRadius * Math.sin(phi) * Math.sin(theta),
+                                z: globeRadius * Math.cos(phi)
+                            };
+                        }
+                    }
+
+                    update() {
+                        if (stage === 0) {
+                            this.x += this.vx;
+                            this.y += this.vy;
+                            if (this.x < 0 || this.x > width) this.vx *= -1;
+                            if (this.y < 0 || this.y > height) this.vy *= -1;
+                        }
+                    }
+                }
+
+                // Initialize particles based on stage
+                if (stage === 0) {
+                    for (let i = 0; i < particleCount; i++) {
+                        particles.push(new Particle(false));
+                    }
+                } else if (stage === 1 || stage === 2) {
+                     // Create more points for the globe
+                     particles = [];
+                     const globeCount = window.innerWidth < 768 ? 200 : 400;
+                     for (let i = 0; i < globeCount; i++) {
+                        particles.push(new Particle(true));
+                     }
+                }
+
+                let rotation = 0;
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, width, height);
+                    
+                    if (stage === 0) {
+                        // Stage 0: Floating Particles
+                        particles.forEach(particle => {
+                            particle.update();
+                            ctx.beginPath();
+                            ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fill();
+                        });
+
+                        // Connect nearby particles
+                        ctx.lineWidth = 0.5;
+                        for (let i = 0; i < particles.length; i++) {
+                            for (let j = i + 1; j < particles.length; j++) {
+                                const dx = particles[i].x - particles[j].x;
+                                const dy = particles[i].y - particles[j].y;
+                                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                                if (distance < 150) {
+                                    const opacity = 1 - (distance / 150);
+                                    ctx.strokeStyle = `rgba(255, 255, 255, ${opacity * 0.5})`;
+                                    ctx.beginPath();
+                                    ctx.moveTo(particles[i].x, particles[i].y);
+                                    ctx.lineTo(particles[j].x, particles[j].y);
+                                    ctx.stroke();
+                                }
+                            }
+                        }
+                    } else {
+                        // Stage 1 & 2: 3D Rotating Globe
+                        rotation += 0.003;
+                        const cx = width / 2;
+                        const cy = height / 2;
+
+                        particles.forEach((p) => {
+                            // Rotate around Y axis
+                            const x3d = p.globeTarget.x * Math.cos(rotation) - p.globeTarget.z * Math.sin(rotation);
+                            const z3d = p.globeTarget.z * Math.cos(rotation) + p.globeTarget.x * Math.sin(rotation);
+                            const y3d = p.globeTarget.y;
+
+                            // Project 3D to 2D
+                            const scale = 800 / (800 + z3d);
+                            p.x = cx + x3d * scale;
+                            p.y = cy + y3d * scale;
+                            p.scale = scale;
+
+                            // Render point
+                            const alpha = (z3d + globeRadius) / (2 * globeRadius);
+                            ctx.beginPath();
+                            ctx.arc(p.x, p.y, p.size * scale, 0, Math.PI * 2);
+                            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                            ctx.fill();
+                        });
+
+                         // Connect particles on the globe (Cosmos.so effect)
+                         // Connecting purely based on 2D distance for visual effect
+                         ctx.lineWidth = 0.3;
+                         for (let i = 0; i < particles.length; i+=2) { // optimization: skip every other
+                             for (let j = i + 1; j < particles.length; j++) {
+                                 const dx = particles[i].x - particles[j].x;
+                                 const dy = particles[i].y - particles[j].y;
+                                 const distance = Math.sqrt(dx*dx + dy*dy);
+                                 
+                                 // Only connect if close and front-facing
+                                 if (distance < 40 && particles[i].scale > 0.8) {
+                                     ctx.strokeStyle = `rgba(130, 200, 255, 0.15)`;
+                                     ctx.beginPath();
+                                     ctx.moveTo(particles[i].x, particles[i].y);
+                                     ctx.lineTo(particles[j].x, particles[j].y);
+                                     ctx.stroke();
+                                 }
+                             }
+                         }
+                    }
+
+                    requestRef.current = requestAnimationFrame(animate);
+                };
+                
+                animate();
+
+                return () => {
+                    window.removeEventListener('resize', resize);
+                    window.removeEventListener('mousemove', handleMouseMove);
+                    cancelAnimationFrame(requestRef.current);
+                };
+            }, [stage]);
+
+            return (
+                <div className={`intro-overlay ${stage === 2 ? 'fade-out' : ''}`}>
+                    <canvas ref={canvasRef} />
+                    
+                    {/* STAGE 0: Initial Welcome */}
+                    {stage === 0 && (
+                        <div className="intro-content px-4 animate-fade-in">
+                            <div className="mb-12">
+                                <p className="text-xs md:text-sm text-gray-400 tracking-[0.3em] uppercase mb-4 font-medium">The Professional Network</p>
+                                <h1 className="awwwards-title mb-6">
+                                    GLOBAL<br/>HR ATLAS
+                                </h1>
+                                <p className="text-lg md:text-xl text-gray-400 font-light max-w-md mx-auto leading-relaxed">
+                                    A data-driven ecosystem for talent mobility and certification strategy.
+                                </p>
+                            </div>
+                            <button 
+                                onClick={() => setStage(1)}
+                                className="awwwards-btn px-12 py-5 rounded-full text-sm font-bold tracking-widest uppercase"
+                            >
+                                Enter Experience
+                            </button>
+                        </div>
+                    )}
+
+                    {/* STAGE 1: Globe & Connectivity Message */}
+                    {stage === 1 && (
+                        <div className="intro-content px-4 globe-text-container absolute w-full flex flex-col items-center justify-center h-full pointer-events-none">
+                            <div className="backdrop-blur-md bg-black/30 p-10 rounded-3xl border border-white/10 max-w-3xl shadow-2xl pointer-events-auto">
+                                <h2 className="text-3xl md:text-4xl font-bold mb-6 text-white leading-tight">
+                                    Connecting all the HR knowledge around the world at one place.
+                                </h2>
+                                <div className="h-px w-24 bg-blue-500 mx-auto mb-6"></div>
+                                <p className="text-lg md:text-xl text-blue-200 font-light leading-relaxed mb-10">
+                                    Connecting HR around the world to be more <span className="text-white font-semibold">educated</span> and <span className="text-white font-semibold">credible</span>.
+                                </p>
+                                <button 
+                                    onClick={handleExploreClick}
+                                    className="awwwards-btn px-10 py-4 rounded-full text-sm font-bold tracking-widest uppercase flex items-center gap-3 mx-auto hover:bg-white hover:text-black transition-colors"
+                                >
+                                    Explore the Atlas <ArrowRight className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // --- Main App Data ---
+        const certificationData = {
+            USA: {
+                name: "United States",
+                flag: "🇺🇸",
+                authority: "SHRM & HRCI",
+                avgSalary: "$85,000 USD",
+                legalSystem: "Employment At-Will",
+                description: "The US market is dominated by competency-based certifications. SHRM is currently the most widely recognized, focusing on behavioral competencies.",
+                topCerts: [
+                    { acronym: "SHRM-CP", fullName: "SHRM Certified Professional", level: "Early-Mid Career", focus: "Operational HR roles, implementing policies.", cost: "$375 - $475 USD" },
+                    { acronym: "SPHR", fullName: "Senior Professional in Human Resources", level: "Senior/Strategic", focus: "Strategy, policy making, U.S. labor law depth.", cost: "$495 - $595 USD" }
+                ],
+                roadmap: [
+                    { title: "Eligibility Check", desc: "Degree + 1-2 years experience, or 4 years experience without degree." },
+                    { title: "Exam Prep", desc: "Purchase the Learning System. 3-4 months of study recommended." },
+                    { title: "The Exam", desc: "4-hour timed exam with 160 questions." },
+                    { title: "Recertification", desc: "Earn 60 PDCs every 3 years." }
+                ],
+                specializations: [
+                    { function: "Compensation", cert: "CCP", provider: "WorldatWork", desc: "Gold standard for comp & benefits.", steps: [{ title: "Exam 1-10", desc: "Pass 10 comprehensive exams." }] },
+                    { function: "Data Analytics", cert: "People Analytics Specialty", provider: "SHRM", desc: "Focuses on metrics and KPIs.", steps: [{ title: "Modules & Assessment", desc: "Complete learning modules and pass exam." }] },
+                ],
+                insiderTip: "If you are international, the 'PHRi' is available, but specifically for US work, take the standard PHR/SHRM-CP."
+            },
+            UK: {
+                name: "United Kingdom",
+                flag: "🇬🇧",
+                authority: "CIPD",
+                avgSalary: "£45,000 GBP",
+                legalSystem: "Strong Employment Contracts",
+                description: "The UK uses a qualification-based model. You typically undergo a course of study at an approved center rather than just taking an exam.",
+                topCerts: [
+                    { acronym: "Level 3", fullName: "CIPD Foundation Certificate", level: "Entry Level", focus: "Support roles, HR admin.", cost: "£1,500+" },
+                    { acronym: "Level 7", fullName: "CIPD Advanced Diploma", level: "Strategic", focus: "Postgrad level strategy.", cost: "£6,000+" }
+                ],
+                roadmap: [
+                    { title: "Choose Center", desc: "Select an accredited CIPD study center." },
+                    { title: "Coursework", desc: "Complete modules and assignments (6-12 months)." },
+                    { title: "Membership", desc: "Upgrade to Associate Member (Assoc CIPD)." }
+                ],
+                specializations: [
+                    { function: "Payroll", cert: "CIPP Diploma", provider: "CIPP", desc: "Industry standard for UK payroll.", steps: [{ title: "Study", desc: "Complete Foundation Degree." }] }
+                ],
+                insiderTip: "'Chartered' status is the gold standard in the UK."
+            },
+            Canada: {
+                name: "Canada",
+                flag: "🇨🇦",
+                authority: "CPHR / HRPA",
+                avgSalary: "$80,000 CAD",
+                legalSystem: "Common Law + Civil (Quebec)",
+                description: "Canada is highly regulated. CPHR is the national standard (except Ontario's CHRP/CHRL). Requires exams + validated experience.",
+                topCerts: [
+                    { acronym: "CPHR", fullName: "Chartered Professional in HR", level: "Professional", focus: "Generalist capability.", cost: "$1,500+" },
+                    { acronym: "CHRL", fullName: "Certified HR Leader (Ontario)", level: "Leader", focus: "Strategy & Law.", cost: "$500+" }
+                ],
+                roadmap: [
+                    { title: "Membership", desc: "Join provincial association." },
+                    { title: "NKE Exam", desc: "Pass National Knowledge Exam." },
+                    { title: "Experience", desc: "Submit Validation of Experience (VOE)." }
+                ],
+                specializations: [
+                    { function: "Payroll", cert: "PCP", provider: "National Payroll Institute", desc: "Mandatory for payroll roles.", steps: [{ title: "Courses", desc: "Compliance & Fundamentals." }] }
+                ],
+                insiderTip: "US Certifications do not automatically convert; Canadian law exams are usually required."
+            },
+            India: {
+                name: "India",
+                flag: "🇮🇳",
+                authority: "NHRD / SHRM India",
+                avgSalary: "₹12,00,000 INR",
+                legalSystem: "Complex Labor Laws",
+                description: "A mix of academic prestige (MBA) and global certs. SHRM India is growing rapidly.",
+                topCerts: [
+                    { acronym: "SHRM-India", fullName: "SHRM Certified Professional", level: "Mid-Senior", focus: "Global competencies.", cost: "₹50k+" },
+                    { acronym: "ISTD", fullName: "Diploma in Training", level: "Specialist", focus: "Training & Dev.", cost: "₹45k" }
+                ],
+                roadmap: [
+                    { title: "MBA/PGDM", desc: "Top tier MBA is highly valued." },
+                    { title: "Certification", desc: "SHRM-India prep and exam." }
+                ],
+                specializations: [
+                    { function: "Analytics", cert: "HR Analytics", provider: "IIM/XLRI", desc: "Executive education.", steps: [{ title: "Program", desc: "Weekend classes & Capstone." }] }
+                ],
+                insiderTip: "Brand name of your MBA often outweighs certifications for entry-level roles."
+            },
+            Australia: {
+                name: "Australia",
+                flag: "🇦🇺",
+                authority: "AHRI",
+                avgSalary: "$100,000 AUD",
+                legalSystem: "Fair Work Act",
+                description: "AHRI manages the CPHR credential, modeled similarly to UK/Canada.",
+                topCerts: [
+                    { acronym: "CPHR", fullName: "Certified Practitioner HR", level: "Standard", focus: "AHRI Model of Excellence.", cost: "$3,000+" }
+                ],
+                roadmap: [
+                    { title: "Member", desc: "Join AHRI." },
+                    { title: "APC Program", desc: "Complete Practising Certification program." }
+                ],
+                specializations: [],
+                insiderTip: "Mutual recognition exists with CIPD (UK) and CPHR (Canada)."
+            }
+        };
+
+        // --- Main App ---
+        const App = () => {
+            const [showIntro, setShowIntro] = useState(true);
+            const [selectedCountry, setSelectedCountry] = useState('USA');
+            const [activeTab, setActiveTab] = useState('overview'); 
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [compareCountry, setCompareCountry] = useState('UK');
+            const [expandedSpec, setExpandedSpec] = useState(null);
+            
+            const [myTimeline, setMyTimeline] = useState([]);
+            const [newStepName, setNewStepName] = useState("");
+            const [newStepDuration, setNewStepDuration] = useState("");
+
+            const countryData = certificationData[selectedCountry];
+            const comparisonData = certificationData[compareCountry];
+
+            const handleAddStep = (e) => {
+                e.preventDefault();
+                if(!newStepName) return;
+                setMyTimeline([...myTimeline, { id: Date.now(), name: newStepName, duration: newStepDuration || "TBD", date: new Date().toISOString().split('T')[0] }]);
+                setNewStepName(""); setNewStepDuration("");
+            };
+
+            useEffect(() => {
+                setExpandedSpec(null);
+            }, [activeTab, selectedCountry]);
+
+            if (showIntro) {
+                return <IntroScreen onComplete={() => setShowIntro(false)} />;
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col font-sans text-gray-800 animate-fade-in">
+                    {/* Navbar */}
+                    <nav className="bg-white text-gray-800 sticky top-0 z-50 shadow-sm border-b border-gray-200">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="flex items-center justify-between h-16">
+                                <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('overview')}>
+                                    <div className="bg-blue-900 p-1.5 rounded"><GlobeIcon className="h-6 w-6 text-white" /></div>
+                                    <span className="font-bold text-xl tracking-tight text-gray-900">Global HR Atlas</span>
+                                </div>
+                                <div className="hidden md:block">
+                                    <div className="ml-10 flex items-baseline space-x-6">
+                                        {['overview', 'roadmap', 'specializations', 'timeline', 'compare'].map(tab => (
+                                            <button 
+                                                key={tab}
+                                                onClick={() => setActiveTab(tab)} 
+                                                className={`px-1 py-4 border-b-2 text-sm font-semibold transition capitalize ${activeTab === tab ? 'border-blue-600 text-blue-700' : 'border-transparent text-gray-600 hover:text-gray-900'}`}
+                                            >
+                                                {tab === 'specializations' ? 'Specializations' : tab}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="md:hidden">
+                                    <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="text-gray-500"><Menu className="w-6 h-6" /></button>
+                                </div>
+                            </div>
+                        </div>
+                        {mobileMenuOpen && (
+                            <div className="md:hidden bg-white border-t border-gray-100 px-2 py-2 space-y-1 shadow-lg">
+                                {['overview', 'roadmap', 'specializations', 'timeline', 'compare'].map(tab => (
+                                    <button key={tab} onClick={() => {setActiveTab(tab); setMobileMenuOpen(false)}} className="block px-3 py-3 text-base font-medium text-gray-700 w-full text-left capitalize">{tab}</button>
+                                ))}
+                            </div>
+                        )}
+                    </nav>
+
+                    {/* Hero */}
+                    <div className="brand-bg text-white pt-16 pb-28 px-4 relative overflow-hidden">
+                         <div className="absolute top-0 left-0 w-full h-full opacity-10 pointer-events-none">
+                            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full"><path d="M0 100 L100 0 L100 100 Z" fill="white" /></svg>
+                        </div>
+                        <div className="max-w-4xl mx-auto text-center relative z-10">
+                            <h1 className="text-4xl md:text-5xl font-extrabold mb-6">Build Your HR Career <br/><span className="text-blue-200">Anywhere in the World</span></h1>
+                            <p className="text-lg md:text-xl text-blue-100 mb-10 max-w-2xl mx-auto font-light">Compare certifications, salaries, and requirements globally.</p>
+                            <div className="flex flex-wrap justify-center gap-3 mt-8">
+                                {Object.keys(certificationData).map((key) => (
+                                    <button key={key} onClick={() => setSelectedCountry(key)} className={`flex items-center gap-2 px-6 py-3 rounded-md text-sm font-bold transition-all ${selectedCountry === key ? 'bg-white text-blue-900 shadow-lg' : 'bg-blue-800/50 text-blue-100 border border-blue-700/50'}`}>
+                                        <span className="text-lg">{certificationData[key].flag}</span> {certificationData[key].name}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Main Content */}
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 mb-20 relative z-20">
+                        <div className="bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden min-h-[600px] flex flex-col md:flex-row">
+                            {/* Sidebar */}
+                            <div className="md:w-64 bg-gray-50 border-r border-gray-200 p-6 hidden md:block">
+                                <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-4 px-3">Menu</h3>
+                                {[
+                                    { id: 'overview', icon: Award, label: 'Overview' },
+                                    { id: 'roadmap', icon: MapPin, label: 'The Roadmap' },
+                                    { id: 'specializations', icon: Briefcase, label: 'Specializations' },
+                                    { id: 'timeline', icon: Clock, label: 'Timeline Tracker' },
+                                    { id: 'compare', icon: Scale, label: 'Compare Markets' },
+                                    { id: 'bridge', icon: GlobeIcon, label: 'Reciprocity' }
+                                ].map(item => (
+                                    <button key={item.id} onClick={() => setActiveTab(item.id)} className={`w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition ${activeTab === item.id ? 'bg-blue-100 text-blue-800' : 'text-gray-600 hover:bg-white hover:text-gray-900'}`}>
+                                        <item.icon className={`h-4 w-4 ${activeTab === item.id ? 'text-blue-600' : 'text-gray-400'}`} /> {item.label}
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* Content */}
+                            <div className="flex-1 p-8 md:p-12 bg-white">
+                                <div className="flex items-center justify-between mb-8 border-b border-gray-100 pb-6">
+                                    <div>
+                                        <h2 className="text-3xl font-extrabold text-gray-900 flex items-center gap-3"><span className="text-4xl shadow-sm rounded-full bg-gray-50 p-1">{countryData.flag}</span> HR in {countryData.name}</h2>
+                                        <p className="text-gray-500 mt-2 text-sm font-medium">Authority: <span className="font-bold text-gray-800">{countryData.authority}</span></p>
+                                    </div>
+                                </div>
+
+                                {activeTab === 'overview' && (
+                                    <div className="animate-fade-in">
+                                        <p className="text-gray-600 leading-relaxed mb-10 text-lg">{countryData.description}</p>
+                                        <div className="grid gap-6 md:grid-cols-2">
+                                            {countryData.topCerts.map((cert, idx) => (
+                                                <div key={idx} className="bg-white border border-gray-200 rounded-lg p-6 hover:shadow-lg transition relative">
+                                                    <div className="absolute top-0 right-0 bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-lg">{cert.acronym}</div>
+                                                    <h4 className="font-bold text-gray-900 mt-2">{cert.fullName}</h4>
+                                                    <p className="text-sm text-gray-600 mt-2">{cert.focus}</p>
+                                                    <p className="text-xs font-bold text-blue-600 mt-3">Cost: {cert.cost}</p>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="mt-8 bg-blue-50 p-4 rounded-lg border border-blue-100">
+                                            <h4 className="font-bold text-blue-900 text-sm mb-1">Insider Tip</h4>
+                                            <p className="text-blue-800 text-sm">{countryData.insiderTip}</p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'roadmap' && (
+                                    <div className="animate-fade-in relative space-y-0">
+                                        {countryData.roadmap.map((step, idx) => (
+                                            <div key={idx} className="step-item relative pl-10 pb-10">
+                                                <div className="step-connector"></div>
+                                                <div className="absolute left-0 top-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center text-white font-bold z-10 ring-4 ring-white">{idx + 1}</div>
+                                                <h4 className="font-bold text-gray-900">{step.title}</h4>
+                                                <p className="text-gray-600 text-sm">{step.desc}</p>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
+                                {activeTab === 'specializations' && (
+                                    <div className="animate-fade-in grid gap-4 sm:grid-cols-2">
+                                        {countryData.specializations.map((spec, idx) => (
+                                            <div key={idx} className="border border-gray-200 rounded-lg p-5 hover:shadow-md transition">
+                                                <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded">{spec.function}</span>
+                                                <h4 className="font-bold text-gray-900 mt-2">{spec.cert}</h4>
+                                                <p className="text-sm text-gray-600 mb-3">{spec.desc}</p>
+                                                <div className="text-xs text-gray-500">
+                                                    <strong>Steps:</strong> {spec.steps.map(s => s.title).join(", ")}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {countryData.specializations.length === 0 && <p className="text-gray-500">No specific specializations listed yet.</p>}
+                                    </div>
+                                )}
+                                
+                                {activeTab === 'timeline' && (
+                                    <div className="animate-fade-in">
+                                        <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6">
+                                            <h3 className="font-bold text-gray-900 mb-4">My Journey</h3>
+                                            <form onSubmit={handleAddStep} className="flex gap-2 mb-6">
+                                                <input type="text" placeholder="Add step..." className="flex-1 p-2 border rounded text-sm" value={newStepName} onChange={(e) => setNewStepName(e.target.value)} />
+                                                <button type="submit" className="bg-blue-600 text-white px-4 rounded text-sm font-bold">Add</button>
+                                            </form>
+                                            <div className="space-y-4">
+                                                {myTimeline.length === 0 && <p className="text-sm text-gray-400 italic">Start planning your certification path above.</p>}
+                                                {myTimeline.map(t => (
+                                                    <div key={t.id} className="bg-white p-3 rounded border border-gray-200 shadow-sm">
+                                                        <p className="font-bold text-sm">{t.name}</p>
+                                                        <p className="text-xs text-gray-500">{t.date}</p>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {activeTab === 'compare' && (
+                                    <div className="animate-fade-in">
+                                        <div className="flex justify-between items-center mb-6">
+                                            <h3 className="font-bold text-gray-900">Comparing {countryData.name} vs.</h3>
+                                            <select className="border rounded p-2 font-bold" value={compareCountry} onChange={(e) => setCompareCountry(e.target.value)}>
+                                                {Object.keys(certificationData).filter(k => k !== selectedCountry).map(k => <option key={k} value={k}>{certificationData[k].name}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="grid grid-cols-2 border rounded overflow-hidden">
+                                            <div className="p-4 bg-gray-50 border-b border-r font-bold text-center">{countryData.name}</div>
+                                            <div className="p-4 bg-gray-50 border-b font-bold text-center">{comparisonData.name}</div>
+                                            <div className="p-4 border-b border-r text-sm text-center"><span className="block text-xs text-gray-400 uppercase">Avg Salary</span>{countryData.avgSalary}</div>
+                                            <div className="p-4 border-b text-sm text-center"><span className="block text-xs text-gray-400 uppercase">Avg Salary</span>{comparisonData.avgSalary}</div>
+                                            <div className="p-4 border-r text-sm text-center"><span className="block text-xs text-gray-400 uppercase">Legal System</span>{countryData.legalSystem}</div>
+                                            <div className="p-4 text-sm text-center"><span className="block text-xs text-gray-400 uppercase">Legal System</span>{comparisonData.legalSystem}</div>
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                {activeTab === 'bridge' && (
+                                    <div className="animate-fade-in">
+                                        <div className="bg-gradient-to-r from-blue-600 to-indigo-700 rounded-lg p-8 text-white mb-6">
+                                            <h3 className="text-xl font-bold mb-2">Global Reciprocity</h3>
+                                            <p className="text-blue-100 text-sm">Moving to {countryData.name}? Many certifications have mutual recognition agreements.</p>
+                                        </div>
+                                        <div className="border rounded-lg p-4 hover:shadow-md transition cursor-pointer flex justify-between items-center">
+                                            <div>
+                                                <p className="font-bold text-gray-900">Check Eligibility</p>
+                                                <p className="text-xs text-gray-500">See if your current credentials transfer.</p>
+                                            </div>
+                                            <ArrowRight className="text-gray-400" />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
